@@ -1,0 +1,248 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>7R Cutter</title>
+    <link rel="icon" type="image/png" href="/static/assets/Qlogo.png" />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <main class="app">
+        <header class="brand-bar">
+          <div class="brand-cluster">
+            <img class="brand-logo" src="/static/assets/Qlogo.png" alt="7R Cutter logo" />
+            <div class="brand-copy">
+              <strong>7R Cutter</strong>
+              <span>YouTube trim studio</span>
+            </div>
+          </div>
+          <nav class="nav-pills" aria-label="Primary">
+            <a class="nav-pill active" href="/">Quick cut</a>
+            <a class="nav-pill" href="/offline">Offline studio</a>
+          </nav>
+        </header>
+
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">Quick cut</span>
+            <h1>Trim a YouTube video without downloading the whole source first.</h1>
+            <p>
+              Paste a video link, drag the trim selection across the timeline,
+              and quick cut downloads only the selected range before exporting MP4 or MP3.
+            </p>
+            <div class="hero-actions">
+              <a class="ghost-button" href="/offline">Open offline studio</a>
+            </div>
+          </div>
+          <div class="hero-badge">
+            <span>Mode</span>
+            <strong>Quick cut</strong>
+            <small>Range-only downloads for fast trims from long videos</small>
+          </div>
+        </section>
+
+        <section class="panel input-panel">
+          <label class="field-label" for="videoUrl">YouTube link</label>
+          <div class="url-row">
+            <input
+              id="videoUrl"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              autocomplete="off"
+            />
+            <button id="loadButton" class="primary-button" type="button">Load video</button>
+          </div>
+          <p class="helper-text">
+            Quick cut downloads only the selected range. Use Offline studio to save one full source locally and trim multiple clips without re-downloading.
+          </p>
+        </section>
+
+        <section class="workspace">
+          <article class="panel preview-panel">
+            <div class="panel-header">
+              <span class="section-kicker">Preview</span>
+              <div class="meta-strip" id="metaStrip" hidden>
+                <span id="channelChip" class="meta-chip"></span>
+                <span id="durationChip" class="meta-chip"></span>
+              </div>
+            </div>
+
+            <div id="emptyState" class="empty-state">
+              <div class="empty-visual"></div>
+              <p>Paste or load a YouTube link to preview the video here.</p>
+            </div>
+
+            <div id="previewContent" class="preview-content" hidden>
+              <div class="player-shell">
+                <div id="player"></div>
+              </div>
+              <div class="video-info">
+                <img id="thumbnail" alt="" />
+                <div>
+                  <h2 id="videoTitle"></h2>
+                  <a id="videoLink" target="_blank" rel="noreferrer">Open on YouTube</a>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel controls-panel">
+            <div class="panel-header">
+              <span class="section-kicker">Trim controls</span>
+              <div class="selection-card">
+                <div>
+                  <small>Start</small>
+                  <strong id="startDisplay">00:00</strong>
+                </div>
+                <div>
+                  <small>End</small>
+                  <strong id="endDisplay">00:00</strong>
+                </div>
+                <div>
+                  <small>Clip length</small>
+                  <strong id="lengthDisplay">00:00</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <div class="trim-scale">
+                <span>00:00</span>
+                <span id="durationAnchor">00:00</span>
+              </div>
+              <div id="trimRail" class="trim-rail">
+                <div id="trimWindow" class="trim-window">
+                  <button id="trimStartHandle" class="trim-handle" data-drag="start" type="button" aria-label="Adjust start time"></button>
+                  <button id="trimBody" class="trim-body" data-drag="range" type="button">
+                    Drag selection
+                  </button>
+                  <button id="trimEndHandle" class="trim-handle trim-handle-right" data-drag="end" type="button" aria-label="Adjust end time"></button>
+                </div>
+              </div>
+              <div class="trim-scale trim-scale-bottom">
+                <span id="trimStartHint">Start 00:00</span>
+                <span class="trim-help">Drag handles or move the whole selected range.</span>
+                <span id="trimEndHint">End 00:00</span>
+              </div>
+            </div>
+
+            <div class="time-grid">
+              <label>
+                <span>Start time</span>
+                <input id="startInput" type="text" value="00:00" />
+              </label>
+              <label>
+                <span>End time</span>
+                <input id="endInput" type="text" value="00:00" />
+              </label>
+            </div>
+
+            <div class="quick-actions">
+              <button id="setStartNow" type="button" class="ghost-button">Set start from player</button>
+              <button id="setEndNow" type="button" class="ghost-button">Set end from player</button>
+              <button id="previewClip" type="button" class="ghost-button accent-button">Preview selection</button>
+            </div>
+
+            <div class="download-box">
+              <div class="format-toggle" role="radiogroup" aria-label="Download format">
+                <button id="mp4Option" class="format-option active" data-format="mp4" type="button">
+                  MP4 video
+                </button>
+                <button id="mp3Option" class="format-option" data-format="mp3" type="button">
+                  MP3 audio
+                </button>
+              </div>
+
+              <div class="quality-grid">
+                <label id="mp4QualityGroup" class="quality-group">
+                  <span>MP4 quality</span>
+                  <select id="mp4Quality">
+                    <option value="high">1080p High</option>
+                    <option value="balanced" selected>720p Balanced</option>
+                    <option value="compact">480p Compact</option>
+                  </select>
+                  <small>Higher resolution pulls better source video and uses a cleaner export profile.</small>
+                </label>
+
+                <label id="mp3QualityGroup" class="quality-group" hidden>
+                  <span>MP3 quality</span>
+                  <select id="mp3Quality">
+                    <option value="high">320 kbps</option>
+                    <option value="balanced" selected>192 kbps</option>
+                    <option value="compact">128 kbps</option>
+                  </select>
+                  <small>Higher bitrate gives better audio quality and larger files.</small>
+                </label>
+              </div>
+
+              <button id="downloadButton" class="primary-button wide-button" type="button" disabled>
+                Export clip
+              </button>
+            </div>
+
+            <div id="progressBox" class="progress-box" hidden>
+              <div class="progress-header">
+                <div>
+                  <small>Export status</small>
+                  <strong id="progressStage">Idle</strong>
+                </div>
+                <span id="progressPercent">0%</span>
+              </div>
+
+              <div class="progress-rail">
+                <div id="progressFill" class="progress-fill"></div>
+              </div>
+
+              <p id="progressDetail" class="progress-detail">Progress appears here while the export runs.</p>
+
+              <div class="progress-steps">
+                <div class="progress-step" data-step="prepare">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Prepare</strong>
+                    <small>Validate video, quality, and trim range</small>
+                  </div>
+                </div>
+                <div class="progress-step" data-step="download">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Download</strong>
+                    <small>Fetch only the selected range</small>
+                  </div>
+                </div>
+                <div class="progress-step" data-step="render">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Render</strong>
+                    <small>Cut the selected range with ffmpeg</small>
+                  </div>
+                </div>
+                <div class="progress-step" data-step="ready">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Ready</strong>
+                    <small>Download the final file</small>
+                  </div>
+                </div>
+              </div>
+
+              <a id="downloadReadyLink" class="ghost-button progress-link" href="#" hidden>Download again</a>
+            </div>
+          </article>
+        </section>
+
+        <p id="status" class="status-text" aria-live="polite"></p>
+
+        <footer class="footer-note">
+          Download only content you have permission to use.
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>
+
+
