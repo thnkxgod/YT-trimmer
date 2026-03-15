@@ -1659,12 +1659,12 @@ class TrimmerHandler(BaseHTTPRequestHandler):
 def main() -> None:
     cleanup_runtime()
     port = int(os.environ.get("PORT", "8000"))
-    server = ThreadingHTTPServer(("127.0.0.1", port), TrimmerHandler)
-    print(f"YT Trimmer running on http://127.0.0.1:{port}")
+    server = ThreadingHTTPServer(("0.0.0.0", port), TrimmerHandler)
+    print(f"YT Trimmer running on http://0.0.0.0:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nShutting down.")
+        print("\nShutting down.") 
 
 
 if __name__ == "__main__":
