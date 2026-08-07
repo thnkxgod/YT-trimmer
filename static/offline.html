@@ -6,10 +6,50 @@
     <title>7R Cutter</title>
     <link rel="icon" type="image/png" href="/static/assets/Qlogo.png" />
     <link rel="stylesheet" href="/static/styles.css" />
+    <script defer src="/static/shell.js"></script>
     <script defer src="/static/offline.js"></script>
   </head>
   <body>
-    <div class="page-shell">
+    <div class="studio-shell">
+      <aside class="studio-sidebar">
+        <div class="studio-sidebar-brand">
+          <img class="brand-logo" src="/static/assets/Qlogo.png" alt="7R Cutter logo" />
+          <div class="brand-copy">
+            <strong>7R Cutter</strong>
+            <span>Desktop creator studio</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Studio">
+          <a class="sidebar-item sidebar-item-online" href="/download">
+            <span class="sidebar-icon" aria-hidden="true">&#9986;</span>
+            <span>Download video</span>
+          </a>
+          <a class="sidebar-item sidebar-item-offline active" href="/library">
+            <span class="sidebar-icon" aria-hidden="true">&#128190;</span>
+            <span>Source library</span>
+          </a>
+          <a class="sidebar-item sidebar-item-editor" href="/editor">
+            <span class="sidebar-icon" aria-hidden="true">&#9998;</span>
+            <span>Video editor</span>
+          </a>
+          <a class="sidebar-item sidebar-item-upload" href="/upload">
+            <span class="sidebar-icon" aria-hidden="true">&#11014;</span>
+            <span>Upload to YouTube</span>
+          </a>
+          <a class="sidebar-item sidebar-item-credentials" href="/credentials">
+            <span class="sidebar-icon" aria-hidden="true">&#128274;</span>
+            <span>Credentials</span>
+          </a>
+          <a class="sidebar-item sidebar-item-settings" href="/settings">
+            <span class="sidebar-icon" aria-hidden="true">&#9881;</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </aside>
+
+      <div class="studio-main">
+        <div class="page-shell">
       <main class="app">
         <header class="brand-bar">
           <div class="brand-cluster">
@@ -20,8 +60,9 @@
             </div>
           </div>
           <nav class="nav-pills" aria-label="Primary">
-            <a class="nav-pill" href="/">Quick cut</a>
-            <a class="nav-pill active" href="/offline">Offline studio</a>
+            <a class="nav-pill" href="/download">Download</a>
+            <a class="nav-pill active" href="/editor">Editor</a>
+            <a class="nav-pill" href="/upload">Upload</a>
           </nav>
         </header>
 
@@ -34,7 +75,7 @@
               and export repeated MP4 or MP3 clips without hitting YouTube again.
             </p>
             <div class="hero-actions">
-              <a class="ghost-button" href="/">Back to quick cut</a>
+              <a class="ghost-button" href="/download">Back to download page</a>
             </div>
           </div>
           <div class="hero-badge">
@@ -44,8 +85,31 @@
           </div>
         </section>
 
+        <nav class="workspace-tabs" aria-label="Offline sections">
+          <a class="workspace-tab" href="/library">
+            <span class="workspace-tab-icon" aria-hidden="true">&#8681;</span>
+            <span>Save source</span>
+          </a>
+          <a class="workspace-tab" href="/library#libraryVault">
+            <span class="workspace-tab-icon" aria-hidden="true">&#128193;</span>
+            <span>Library</span>
+          </a>
+          <a class="workspace-tab" href="/editor">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9654;</span>
+            <span>Edit</span>
+          </a>
+          <a class="workspace-tab" href="/editor#editorLab">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9998;</span>
+            <span>Editor lab</span>
+          </a>
+          <a class="workspace-tab" href="/editor#offlineQueue">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9776;</span>
+            <span>Queue</span>
+          </a>
+        </nav>
+
         <section class="workspace offline-shell">
-          <article class="panel source-panel">
+          <article class="panel source-panel" id="librarySource">
             <div class="panel-header">
               <span class="section-kicker">Save full source</span>
             </div>
@@ -125,7 +189,7 @@
             </div>
           </article>
 
-          <article class="panel library-panel">
+          <article class="panel library-panel" id="libraryVault">
             <div class="panel-header">
               <span class="section-kicker">Library</span>
               <button id="refreshLibrary" type="button" class="ghost-button icon-control">
@@ -141,7 +205,7 @@
         </section>
 
         <section class="workspace offline-editor-workspace">
-          <article class="panel preview-panel">
+          <article class="panel preview-panel" id="offlineEdit">
             <div class="panel-header panel-header-stack">
               <span class="section-kicker">Offline editor</span>
               <div class="editor-nav">
@@ -166,9 +230,27 @@
             </div>
 
             <div id="offlineEditor" class="preview-content" hidden>
-              <div class="player-shell">
-                <video id="offlinePlayer" preload="metadata" controls playsinline></video>
+              <div class="player-shell editor-stage-shell">
+                <div id="editorCanvas" class="editor-canvas">
+                  <div id="editorBackdrop" class="editor-backdrop"></div>
+                  <div id="editorVideoLayer" class="editor-video-layer" data-editor-drag="video">
+                    <video id="offlinePlayer" preload="metadata" playsinline></video>
+                  </div>
+                  <img id="editorImageOverlay" class="editor-image-overlay" alt="" hidden data-editor-drag="image" />
+                  <div id="editorTextOverlay" class="editor-text-overlay" hidden data-editor-drag="text"></div>
+                  <div id="editorCropShade" class="editor-crop-shade" hidden>
+                    <div id="editorCropBox" class="editor-crop-box" data-editor-drag="crop-move">
+                      <button type="button" class="editor-crop-handle editor-crop-handle-nw" data-editor-drag="crop-nw" aria-label="Resize crop top left"></button>
+                      <button type="button" class="editor-crop-handle editor-crop-handle-ne" data-editor-drag="crop-ne" aria-label="Resize crop top right"></button>
+                      <button type="button" class="editor-crop-handle editor-crop-handle-sw" data-editor-drag="crop-sw" aria-label="Resize crop bottom left"></button>
+                      <button type="button" class="editor-crop-handle editor-crop-handle-se" data-editor-drag="crop-se" aria-label="Resize crop bottom right"></button>
+                    </div>
+                  </div>
+                </div>
               </div>
+              <p class="helper-text">
+                Drag the video, text, image, or crop box directly in the preview to place elements visually before exporting.
+              </p>
               <div class="video-info">
                 <img id="offlineThumbnail" alt="" />
                 <div>
@@ -260,6 +342,139 @@
                 <span class="button-icon" aria-hidden="true">&#9654;</span>
                 <span>Preview selection</span>
               </button>
+              <button id="addOfflineMarker" type="button" class="ghost-button icon-control">
+                <span class="button-icon" aria-hidden="true">+</span>
+                <span>Add marker</span>
+              </button>
+            </div>
+
+            <div class="queue-box editor-box" id="editorLab">
+              <div class="panel-header queue-header">
+                <span class="section-kicker">Editor lab</span>
+                <span id="orientationHint" class="meta-chip">Original aspect output</span>
+              </div>
+              <p class="helper-text">
+                Build portrait Shorts-style exports or standard landscape videos from the same saved source.
+              </p>
+
+              <div class="management-grid">
+                <label class="quality-group">
+                  <span>Canvas preset</span>
+                  <select id="canvasPreset">
+                    <option value="source" selected>Original aspect</option>
+                    <option value="landscape">Landscape 16:9</option>
+                    <option value="shorts">Portrait 9:16</option>
+                    <option value="square">Square 1:1</option>
+                  </select>
+                </label>
+
+                <label class="quality-group">
+                  <span>Fit mode</span>
+                  <select id="fitMode">
+                    <option value="contain" selected>Contain in frame</option>
+                    <option value="cover">Cover and crop</option>
+                  </select>
+                </label>
+
+                <label class="quality-group">
+                  <span>Background style</span>
+                  <select id="backgroundStyle">
+                    <option value="solid" selected>Solid color</option>
+                    <option value="blur">Blurred video</option>
+                  </select>
+                </label>
+
+                <label class="quality-group">
+                  <span>Background color</span>
+                  <input id="backgroundColor" type="color" value="#101820" />
+                </label>
+
+                <label class="quality-group">
+                  <span>Resize / zoom %</span>
+                  <input id="scalePercent" type="number" min="50" max="200" step="5" value="100" />
+                </label>
+
+                <label class="quality-group">
+                  <span>Text size</span>
+                  <input id="textSize" type="number" min="18" max="120" step="2" value="56" />
+                </label>
+
+                <label class="quality-group management-span-2">
+                  <span>Text overlay</span>
+                  <input id="overlayText" type="text" maxlength="160" placeholder="Add a title, caption, or call to action" />
+                </label>
+
+                <label class="quality-group">
+                  <span>Text position</span>
+                  <select id="textPosition">
+                    <option value="top">Top</option>
+                    <option value="center">Center</option>
+                    <option value="bottom" selected>Bottom</option>
+                  </select>
+                </label>
+
+                <label class="quality-group">
+                  <span>Text color</span>
+                  <input id="textColor" type="color" value="#ffffff" />
+                </label>
+
+                <label class="quality-group management-span-2">
+                  <span>Image overlay</span>
+                  <input id="overlayImageFile" type="file" accept=".png,.jpg,.jpeg,.webp" />
+                  <small id="overlayImageMeta">Optional logo or image overlay for MP4 exports.</small>
+                </label>
+
+                <label class="quality-group">
+                  <span>Image scale %</span>
+                  <input id="imageScalePercent" type="number" min="10" max="200" step="5" value="100" />
+                </label>
+
+                <label class="quality-group">
+                  <span>Image position</span>
+                  <select id="imagePosition">
+                    <option value="top-left">Top left</option>
+                    <option value="top-right">Top right</option>
+                    <option value="bottom-left">Bottom left</option>
+                    <option value="bottom-right" selected>Bottom right</option>
+                    <option value="center">Center</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="toggle-grid">
+                <label><input id="cropEnabled" type="checkbox" /> Enable crop before resizing</label>
+              </div>
+
+              <div class="management-grid">
+                <label class="quality-group">
+                  <span>Crop left</span>
+                  <input id="cropLeft" type="number" min="0" max="0.9" step="0.01" value="0" />
+                  <small>0 to 0.9</small>
+                </label>
+
+                <label class="quality-group">
+                  <span>Crop top</span>
+                  <input id="cropTop" type="number" min="0" max="0.9" step="0.01" value="0" />
+                  <small>0 to 0.9</small>
+                </label>
+
+                <label class="quality-group">
+                  <span>Crop width</span>
+                  <input id="cropWidth" type="number" min="0.1" max="1" step="0.01" value="1" />
+                  <small>Fraction of frame width</small>
+                </label>
+
+                <label class="quality-group">
+                  <span>Crop height</span>
+                  <input id="cropHeight" type="number" min="0.1" max="1" step="0.01" value="1" />
+                  <small>Fraction of frame height</small>
+                </label>
+              </div>
+
+              <div class="queue-actions">
+                <button id="resetEditorSettings" class="ghost-button" type="button">Reset editor</button>
+                <button id="clearOverlayImage" class="ghost-button" type="button">Clear image</button>
+              </div>
             </div>
 
             <div class="download-box">
@@ -289,10 +504,38 @@
                 </label>
               </div>
 
-              <button id="exportOfflineClip" class="primary-button wide-button icon-control" type="button" disabled>
-                <span class="button-icon" aria-hidden="true">&#8681;</span>
-                <span>Export offline clip</span>
-              </button>
+              <div class="queue-actions">
+                <button id="exportOfflineClip" class="primary-button wide-button icon-control" type="button" disabled>
+                  <span class="button-icon" aria-hidden="true">&#8681;</span>
+                  <span>Export offline clip</span>
+                </button>
+                <button id="submitOfflineToUpload" class="ghost-button icon-control" type="button" disabled>
+                  <span class="button-icon" aria-hidden="true">&#11014;</span>
+                  <span>Render and open upload page</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="queue-box" id="offlineQueue">
+              <div class="panel-header queue-header">
+                <span class="section-kicker">Clip queue</span>
+                <span id="offlineMarkerQueueCount" class="meta-chip">0 markers</span>
+              </div>
+              <p class="helper-text">
+                Build a list of clips from this saved source, then export and download them one after another.
+              </p>
+              <div id="offlineMarkerQueueEmpty" class="library-empty">
+                No markers yet. Add the current selection to queue multiple offline exports.
+              </div>
+              <div id="offlineMarkerQueueList" class="marker-list"></div>
+              <div class="queue-actions">
+                <button id="exportOfflineQueue" class="primary-button wide-button icon-control" type="button" disabled>
+                  <span class="button-icon" aria-hidden="true">&#8681;</span>
+                  <span>Export all markers</span>
+                </button>
+                <button id="clearOfflineQueue" class="ghost-button" type="button" disabled>Clear markers</button>
+              </div>
+              <p id="offlineQueueStatus" class="status-text compact-status" aria-live="polite"></p>
             </div>
 
             <div id="offlineExportProgressBox" class="progress-box" hidden>
@@ -344,6 +587,8 @@
           Download only content you have permission to use.
         </footer>
       </main>
+        </div>
+      </div>
     </div>
   </body>
 </html>

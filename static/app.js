@@ -16,14 +16,26 @@ const state = {
   loadedInputUrl: "",
   currentJobId: null,
   jobPoller: null,
+  jobPollToken: 0,
   autoDownloadedJobId: null,
+  settings: null,
   exportRunning: false,
   drag: null,
+  markerQueue: [],
+  queueRunning: false,
+  queueCursor: -1,
+  activeQueueMarkerId: "",
 };
 
 const STEP_ORDER = ["prepare", "download", "render", "ready"];
 const MIN_CLIP_LENGTH = 1;
 const POLL_INTERVAL_MS = 350;
+const DEFAULT_STUDIO_SETTINGS = {
+  auto_open_downloads: true,
+  continue_queue_on_error: true,
+  default_mp4_quality: "balanced",
+  default_mp3_quality: "balanced",
+};
 
 const elements = {
   videoUrl: document.getElementById("videoUrl"),
@@ -51,7 +63,14 @@ const elements = {
   setStartNow: document.getElementById("setStartNow"),
   setEndNow: document.getElementById("setEndNow"),
   previewClip: document.getElementById("previewClip"),
+  addMarkerButton: document.getElementById("addMarkerButton"),
   downloadButton: document.getElementById("downloadButton"),
+  exportMarkerQueue: document.getElementById("exportMarkerQueue"),
+  clearMarkerQueue: document.getElementById("clearMarkerQueue"),
+  markerQueueList: document.getElementById("markerQueueList"),
+  markerQueueEmpty: document.getElementById("markerQueueEmpty"),
+  markerQueueCount: document.getElementById("markerQueueCount"),
+  markerQueueStatus: document.getElementById("markerQueueStatus"),
   mp4Option: document.getElementById("mp4Option"),
   mp3Option: document.getElementById("mp3Option"),
   mp4QualityGroup: document.getElementById("mp4QualityGroup"),
@@ -70,6 +89,11 @@ const elements = {
 function setStatus(message, tone = "") {
   elements.status.textContent = message;
   elements.status.className = `status-text${tone ? ` ${tone}` : ""}`;
+}
+
+function setQueueStatus(message, tone = "") {
+  elements.markerQueueStatus.textContent = message;
+  elements.markerQueueStatus.className = `status-text compact-status${tone ? ` ${tone}` : ""}`;
 }
 
 function formatTime(totalSeconds) {
@@ -109,11 +133,49 @@ function parseTimeInput(value) {
   return null;
 }
 
-function clearJobPolling() {
-  if (state.jobPoller) {
-    window.clearInterval(state.jobPoller);
-    state.jobPoller = null;
+function buildMarkerId() {
+  return `marker-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+}
+
+function studioSetting(key) {
+  if (state.settings && key in state.settings) {
+    return state.settings[key];
   }
+  return DEFAULT_STUDIO_SETTINGS[key];
+}
+
+function shouldAutoOpenDownloads() {
+  return studioSetting("auto_open_downloads") !== false;
+}
+
+function shouldContinueQueueOnError() {
+  return studioSetting("continue_queue_on_error") !== false;
+}
+
+function applyStudioSettings(payload) {
+  state.settings = payload || {};
+  state.quality.mp4 = payload.default_mp4_quality || DEFAULT_STUDIO_SETTINGS.default_mp4_quality;
+  state.quality.mp3 = payload.default_mp3_quality || DEFAULT_STUDIO_SETTINGS.default_mp3_quality;
+  syncQualityControls();
+}
+
+async function loadStudioSettings() {
+  try {
+    const response = await fetch("/api/settings", { cache: "no-store" });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload.error || "Could not load studio settings.");
+    }
+    applyStudioSettings(payload);
+  } catch {}
+}
+
+function clearJobPolling() {
+  if (state.jobPoller != null) {
+    window.clearTimeout(state.jobPoller);
+  }
+  state.jobPoller = null;
+  state.jobPollToken += 1;
 }
 
 function clearPreviewTimer() {
@@ -141,6 +203,71 @@ function syncQualityControls() {
   elements.mp3Quality.value = state.quality.mp3;
 }
 
+function currentSelectionReady() {
+  return Boolean(state.videoUrl && state.duration > 0 && state.end - state.start >= MIN_CLIP_LENGTH);
+}
+
+function renderMarkerQueue() {
+  elements.markerQueueList.innerHTML = "";
+  elements.markerQueueCount.textContent = `${state.markerQueue.length} marker${state.markerQueue.length === 1 ? "" : "s"}`;
+  elements.markerQueueEmpty.hidden = state.markerQueue.length > 0;
+  elements.markerQueueList.hidden = state.markerQueue.length === 0;
+
+  state.markerQueue.forEach((marker, index) => {
+    const card = document.createElement("article");
+    card.className = `marker-card${marker.id === state.activeQueueMarkerId ? " active" : ""}`;
+
+    const info = document.createElement("div");
+    info.className = "marker-card-info";
+
+    const title = document.createElement("strong");
+    title.textContent = `Clip ${String(index + 1).padStart(2, "0")}`;
+    const meta = document.createElement("span");
+    meta.textContent = `${formatTime(marker.start)} to ${formatTime(marker.end)}`;
+    const detail = document.createElement("small");
+    const statusText = marker.status === "done"
+      ? "Ready"
+      : marker.status === "running"
+        ? "Exporting now"
+        : marker.status === "error"
+          ? marker.error || "Failed"
+          : "Queued";
+    detail.textContent = `${formatTime(marker.end - marker.start)} | ${statusText}`;
+    info.append(title, meta, detail);
+
+    const actions = document.createElement("div");
+    actions.className = "marker-card-actions";
+
+    const loadButton = document.createElement("button");
+    loadButton.type = "button";
+    loadButton.className = "ghost-button compact-button";
+    loadButton.textContent = "Load";
+    loadButton.disabled = state.exportRunning;
+    loadButton.addEventListener("click", () => {
+      setSelectionWindow(marker.start, marker.end);
+      scheduleSelectionPreview(0);
+    });
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "ghost-button danger-button compact-button";
+    removeButton.textContent = "Remove";
+    removeButton.disabled = state.exportRunning;
+    removeButton.addEventListener("click", () => {
+      state.markerQueue = state.markerQueue.filter((entry) => entry.id !== marker.id);
+      renderMarkerQueue();
+    });
+
+    actions.append(loadButton, removeButton);
+    card.append(info, actions);
+    elements.markerQueueList.appendChild(card);
+  });
+
+  elements.exportMarkerQueue.disabled = state.markerQueue.length === 0 || state.exportRunning;
+  elements.clearMarkerQueue.disabled = state.markerQueue.length === 0 || state.exportRunning;
+  elements.addMarkerButton.disabled = !currentSelectionReady() || state.exportRunning;
+}
+
 function setExportRunning(isRunning) {
   state.exportRunning = isRunning;
   elements.loadButton.disabled = isRunning;
@@ -152,7 +279,7 @@ function setExportRunning(isRunning) {
 }
 
 function renderSelection() {
-  const ready = Boolean(state.videoUrl && state.duration > 0 && state.end - state.start >= MIN_CLIP_LENGTH);
+  const ready = currentSelectionReady();
   elements.downloadButton.disabled = !ready || state.exportRunning;
 
   elements.startInput.value = formatTime(state.start);
@@ -170,6 +297,8 @@ function renderSelection() {
   elements.trimWindow.style.left = `${left}%`;
   elements.trimWindow.style.width = `${Math.max(width, 6)}%`;
   elements.trimBody.textContent = state.duration ? `Move ${formatTime(state.end - state.start)} clip` : "Drag selection";
+
+  renderMarkerQueue();
 }
 
 function clampStart(value) {
@@ -214,11 +343,15 @@ function resetProgressUI() {
   elements.progressPercent.textContent = "0%";
   elements.progressStage.textContent = "Idle";
   elements.progressDetail.textContent = "Progress appears here while the export runs.";
-  elements.progressSteps.forEach((step) => step.className = "progress-step");
+  elements.progressSteps.forEach((step) => {
+    step.className = "progress-step";
+  });
 }
 
 function updateProgressSteps(job) {
-  elements.progressSteps.forEach((step) => step.className = "progress-step");
+  elements.progressSteps.forEach((step) => {
+    step.className = "progress-step";
+  });
 
   const currentIndex = STEP_ORDER.indexOf(job.stage_key);
   elements.progressSteps.forEach((step, index) => {
@@ -245,15 +378,27 @@ function updateProgressSteps(job) {
   });
 }
 
-function triggerDownload(url, fileName = "") {
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  if (fileName) {
-    anchor.download = fileName;
+async function requestDesktopSave(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload.error || "Failed to open the desktop save dialog.");
   }
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  if (payload.download_url) {
+    triggerBrowserDownload(payload.download_url, payload.file_name);
+  }
+  return payload;
+}
+
+function triggerBrowserDownload(url, fileName = "") {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noreferrer";
+  link.hidden = true;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 function updateProgressUI(job) {
@@ -267,12 +412,20 @@ function updateProgressUI(job) {
   if (job.download_url) {
     elements.downloadReadyLink.hidden = false;
     elements.downloadReadyLink.href = job.download_url;
-    elements.downloadReadyLink.download = job.file_name || "";
+    elements.downloadReadyLink.dataset.downloadUrl = job.download_url;
   }
 
-  if (job.status === "complete" && job.download_url && state.autoDownloadedJobId !== job.job_id) {
+  if (
+    shouldAutoOpenDownloads()
+    && !state.queueRunning
+    && job.status === "complete"
+    && job.download_url
+    && state.autoDownloadedJobId !== job.job_id
+  ) {
     state.autoDownloadedJobId = job.job_id;
-    triggerDownload(job.download_url, job.file_name || "");
+    void requestDesktopSave(job.download_url).catch((error) => {
+      setStatus(error.message, "error");
+    });
   }
 }
 
@@ -348,6 +501,14 @@ window.onYouTubeIframeAPIReady = () => {
   }
 };
 
+function resetMarkerQueue() {
+  state.markerQueue = [];
+  state.queueRunning = false;
+  state.queueCursor = -1;
+  state.activeQueueMarkerId = "";
+  setQueueStatus("");
+}
+
 function renderVideo(info) {
   stopSelectionPreview();
   clearJobPolling();
@@ -357,6 +518,7 @@ function renderVideo(info) {
   state.start = 0;
   state.end = info.duration;
   state.loadedInputUrl = elements.videoUrl.value.trim();
+  resetMarkerQueue();
 
   elements.videoTitle.textContent = info.title;
   elements.videoLink.href = info.webpage_url;
@@ -460,6 +622,93 @@ function setFromPlayer(kind) {
   setStatus("Trim point updated from the current player position.", "success");
 }
 
+function addMarker() {
+  if (!currentSelectionReady()) {
+    setStatus("Set a valid range before adding it to the queue.", "error");
+    return;
+  }
+
+  state.markerQueue.push({
+    id: buildMarkerId(),
+    start: state.start,
+    end: state.end,
+    status: "queued",
+    error: "",
+  });
+  renderMarkerQueue();
+  setQueueStatus("Marker added to the export queue.", "success");
+}
+
+async function startSingleExport(start, end) {
+  const response = await fetch("/api/download-jobs", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      url: state.videoUrl,
+      start,
+      end,
+      format: state.format,
+      quality: getSelectedQuality(),
+    }),
+  });
+
+  const payload = await response.json();
+  if (!response.ok) {
+    throw new Error(payload.error || "Failed to start the export.");
+  }
+  return payload;
+}
+
+async function handleQueuedJobComplete(payload) {
+  const marker = state.markerQueue.find((entry) => entry.id === state.activeQueueMarkerId);
+  if (marker) {
+    marker.status = "done";
+    marker.error = "";
+  }
+  renderMarkerQueue();
+
+  try {
+    if (shouldAutoOpenDownloads() && payload.download_url) {
+      await requestDesktopSave(payload.download_url);
+    }
+  } catch (error) {
+    if (marker) {
+      marker.status = "error";
+      marker.error = error.message;
+      renderMarkerQueue();
+    }
+  }
+
+  await startQueuedMarkerExport(state.queueCursor + 1);
+}
+
+async function continueQueueAfterFailure(message) {
+  if (shouldContinueQueueOnError()) {
+    await startQueuedMarkerExport(state.queueCursor + 1);
+    return;
+  }
+
+  state.queueRunning = false;
+  state.queueCursor = -1;
+  state.activeQueueMarkerId = "";
+  setExportRunning(false);
+  setQueueStatus("Queue stopped after a failed marker.", "error");
+  setStatus(message || "Queue stopped because one marker failed.", "error");
+  renderMarkerQueue();
+}
+
+async function handleQueuedJobError(payload) {
+  const marker = state.markerQueue.find((entry) => entry.id === state.activeQueueMarkerId);
+  if (marker) {
+    marker.status = "error";
+    marker.error = payload.error || payload.detail || "Export failed.";
+  }
+  renderMarkerQueue();
+  await continueQueueAfterFailure(payload.error || payload.detail || "Export failed.");
+}
+
 async function pollJob(jobId) {
   try {
     const response = await fetch(`/api/jobs/${jobId}`, { cache: "no-store" });
@@ -472,18 +721,37 @@ async function pollJob(jobId) {
 
     if (payload.status === "complete") {
       clearJobPolling();
-      setExportRunning(false);
-      setStatus("Clip export finished. Downloading the file now.", "success");
+      if (state.queueRunning) {
+        await handleQueuedJobComplete(payload);
+      } else {
+        setExportRunning(false);
+        setStatus("Clip export finished. The save dialog should open now.", "success");
+      }
       return;
     }
 
     if (payload.status === "error") {
       clearJobPolling();
-      setExportRunning(false);
-      setStatus(payload.error || payload.detail || "Clip export failed.", "error");
+      if (state.queueRunning) {
+        await handleQueuedJobError(payload);
+      } else {
+        setExportRunning(false);
+        setStatus(payload.error || payload.detail || "Clip export failed.", "error");
+      }
     }
   } catch (error) {
     clearJobPolling();
+    if (state.queueRunning) {
+      const marker = state.markerQueue.find((entry) => entry.id === state.activeQueueMarkerId);
+      if (marker) {
+        marker.status = "error";
+        marker.error = error.message;
+      }
+      renderMarkerQueue();
+      await continueQueueAfterFailure(error.message);
+      return;
+    }
+
     setExportRunning(false);
     setStatus(error.message, "error");
   }
@@ -491,8 +759,66 @@ async function pollJob(jobId) {
 
 function startJobPolling(jobId) {
   clearJobPolling();
-  pollJob(jobId);
-  state.jobPoller = window.setInterval(() => pollJob(jobId), POLL_INTERVAL_MS);
+  const token = state.jobPollToken;
+
+  const tick = async () => {
+    try {
+      await pollJob(jobId);
+    } finally {
+      if (token !== state.jobPollToken || state.currentJobId !== jobId || state.jobPoller === null) {
+        return;
+      }
+      state.jobPoller = window.setTimeout(tick, POLL_INTERVAL_MS);
+    }
+  };
+
+  state.jobPoller = 0;
+  void tick();
+}
+
+async function startQueuedMarkerExport(index) {
+  if (index >= state.markerQueue.length) {
+    state.queueRunning = false;
+    state.queueCursor = -1;
+    state.activeQueueMarkerId = "";
+    setExportRunning(false);
+
+    const failedCount = state.markerQueue.filter((marker) => marker.status === "error").length;
+    if (failedCount > 0) {
+      setQueueStatus(`Queue finished with ${failedCount} failed marker${failedCount === 1 ? "" : "s"}.`, "error");
+      setStatus("Marker queue finished with some failures. Review the queue for details.", "error");
+    } else {
+      setQueueStatus("All markers finished exporting.", "success");
+      setStatus(
+        shouldAutoOpenDownloads()
+          ? "All queued markers finished. The save dialogs should have opened one by one."
+          : "All queued markers finished and were saved to the export library.",
+        "success",
+      );
+    }
+    renderMarkerQueue();
+    return;
+  }
+
+  const marker = state.markerQueue[index];
+  state.queueCursor = index;
+  state.activeQueueMarkerId = marker.id;
+  marker.status = "running";
+  marker.error = "";
+  renderMarkerQueue();
+  setQueueStatus(`Exporting marker ${index + 1} of ${state.markerQueue.length}.`, "");
+
+  try {
+    const payload = await startSingleExport(marker.start, marker.end);
+    state.currentJobId = payload.job_id;
+    updateProgressUI(payload);
+    startJobPolling(payload.job_id);
+  } catch (error) {
+    marker.status = "error";
+    marker.error = error.message;
+    renderMarkerQueue();
+    await startQueuedMarkerExport(index + 1);
+  }
 }
 
 async function downloadClip() {
@@ -501,31 +827,15 @@ async function downloadClip() {
     return;
   }
 
+  state.queueRunning = false;
+  state.activeQueueMarkerId = "";
   setExportRunning(true);
   elements.progressBox.hidden = false;
   elements.downloadReadyLink.hidden = true;
   setStatus("Starting export job...", "");
 
   try {
-    const response = await fetch("/api/download-jobs", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        url: state.videoUrl,
-        start: state.start,
-        end: state.end,
-        format: state.format,
-        quality: getSelectedQuality(),
-      }),
-    });
-
-    const payload = await response.json();
-    if (!response.ok) {
-      throw new Error(payload.error || "Failed to start the export.");
-    }
-
+    const payload = await startSingleExport(state.start, state.end);
     state.currentJobId = payload.job_id;
     state.autoDownloadedJobId = null;
     updateProgressUI(payload);
@@ -535,6 +845,26 @@ async function downloadClip() {
     setExportRunning(false);
     setStatus(error.message, "error");
   }
+}
+
+async function exportMarkerQueue() {
+  if (state.markerQueue.length === 0) {
+    setQueueStatus("Add at least one marker first.", "error");
+    return;
+  }
+
+  state.markerQueue = state.markerQueue.map((marker) => ({
+    ...marker,
+    status: "queued",
+    error: "",
+  }));
+  state.queueRunning = true;
+  state.autoDownloadedJobId = null;
+  resetProgressUI();
+  elements.progressBox.hidden = false;
+  setExportRunning(true);
+  setStatus("Starting queued exports...", "");
+  await startQueuedMarkerExport(0);
 }
 
 function beginTrimDrag(kind, event) {
@@ -563,7 +893,6 @@ function handleTrimPointerMove(event) {
   }
 
   const deltaSeconds = ((event.clientX - state.drag.startX) / railRect.width) * state.duration;
-
   if (state.drag.kind === "start") {
     setStart(state.drag.start + deltaSeconds);
     return;
@@ -618,50 +947,60 @@ window.addEventListener("pointerup", endTrimDrag);
 window.addEventListener("pointercancel", endTrimDrag);
 
 elements.trimRail.addEventListener("pointerdown", moveSelectionToPoint);
-
 elements.loadButton.addEventListener("click", loadVideo);
-
 elements.videoUrl.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
     loadVideo();
   }
 });
-
 elements.videoUrl.addEventListener("paste", () => {
   window.setTimeout(scheduleAutoLoad, 0);
 });
-
 elements.videoUrl.addEventListener("change", scheduleAutoLoad);
-
 elements.startInput.addEventListener("change", () => applyTimeInput("start"));
-
 elements.endInput.addEventListener("change", () => applyTimeInput("end"));
-
 elements.setStartNow.addEventListener("click", () => setFromPlayer("start"));
-
 elements.setEndNow.addEventListener("click", () => setFromPlayer("end"));
-
 elements.previewClip.addEventListener("click", previewSelection);
-
-elements.downloadButton.addEventListener("click", downloadClip);
-
+elements.addMarkerButton.addEventListener("click", addMarker);
+elements.downloadButton.addEventListener("click", () => {
+  void downloadClip();
+});
+elements.exportMarkerQueue.addEventListener("click", () => {
+  void exportMarkerQueue();
+});
+elements.clearMarkerQueue.addEventListener("click", () => {
+  if (state.exportRunning) {
+    return;
+  }
+  resetMarkerQueue();
+  renderMarkerQueue();
+});
 elements.mp4Option.addEventListener("click", () => setFormat("mp4"));
-
 elements.mp3Option.addEventListener("click", () => setFormat("mp3"));
-
 elements.mp4Quality.addEventListener("change", (event) => {
   state.quality.mp4 = event.target.value;
 });
-
 elements.mp3Quality.addEventListener("change", (event) => {
   state.quality.mp3 = event.target.value;
 });
-
-elements.downloadReadyLink.addEventListener("click", () => {
-  setStatus("Downloading the finished clip...", "success");
+elements.downloadReadyLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  const target = event.currentTarget.dataset.downloadUrl || event.currentTarget.getAttribute("href");
+  if (!target || target === "#") {
+    return;
+  }
+  void requestDesktopSave(target)
+    .then(() => {
+      setStatus("Opening the save dialog for the finished clip.", "success");
+    })
+    .catch((error) => {
+      setStatus(error.message, "error");
+    });
 });
 
 resetProgressUI();
 syncQualityControls();
 renderSelection();
+void loadStudioSettings();

@@ -6,11 +6,51 @@
     <title>7R Cutter</title>
     <link rel="icon" type="image/png" href="/static/assets/Qlogo.png" />
     <link rel="stylesheet" href="/static/styles.css" />
+    <script defer src="/static/shell.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <script defer src="/static/app.js"></script>
   </head>
   <body>
-    <div class="page-shell">
+    <div class="studio-shell">
+      <aside class="studio-sidebar">
+        <div class="studio-sidebar-brand">
+          <img class="brand-logo" src="/static/assets/Qlogo.png" alt="7R Cutter logo" />
+          <div class="brand-copy">
+            <strong>7R Cutter</strong>
+            <span>Desktop creator studio</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Studio">
+          <a class="sidebar-item sidebar-item-online active" href="/download">
+            <span class="sidebar-icon" aria-hidden="true">&#9986;</span>
+            <span>Download video</span>
+          </a>
+          <a class="sidebar-item sidebar-item-offline" href="/library">
+            <span class="sidebar-icon" aria-hidden="true">&#128190;</span>
+            <span>Source library</span>
+          </a>
+          <a class="sidebar-item sidebar-item-editor" href="/editor">
+            <span class="sidebar-icon" aria-hidden="true">&#9998;</span>
+            <span>Video editor</span>
+          </a>
+          <a class="sidebar-item sidebar-item-upload" href="/upload">
+            <span class="sidebar-icon" aria-hidden="true">&#11014;</span>
+            <span>Upload to YouTube</span>
+          </a>
+          <a class="sidebar-item sidebar-item-credentials" href="/credentials">
+            <span class="sidebar-icon" aria-hidden="true">&#128274;</span>
+            <span>Credentials</span>
+          </a>
+          <a class="sidebar-item sidebar-item-settings" href="/settings">
+            <span class="sidebar-icon" aria-hidden="true">&#9881;</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </aside>
+
+      <div class="studio-main">
+        <div class="page-shell">
       <main class="app">
         <header class="brand-bar">
           <div class="brand-cluster">
@@ -21,8 +61,9 @@
             </div>
           </div>
           <nav class="nav-pills" aria-label="Primary">
-            <a class="nav-pill active" href="/">Quick cut</a>
-            <a class="nav-pill" href="/offline">Offline studio</a>
+            <a class="nav-pill active" href="/download">Download</a>
+            <a class="nav-pill" href="/editor">Editor</a>
+            <a class="nav-pill" href="/upload">Upload</a>
           </nav>
         </header>
 
@@ -35,7 +76,7 @@
               and quick cut downloads only the selected range before exporting MP4 or MP3.
             </p>
             <div class="hero-actions">
-              <a class="ghost-button" href="/offline">Open offline studio</a>
+              <a class="ghost-button" href="/editor">Open editor</a>
             </div>
           </div>
           <div class="hero-badge">
@@ -45,7 +86,26 @@
           </div>
         </section>
 
-        <section class="panel input-panel">
+        <nav class="workspace-tabs" aria-label="Quick cut sections">
+          <a class="workspace-tab" href="#capturePanel">
+            <span class="workspace-tab-icon" aria-hidden="true">&#128279;</span>
+            <span>Source</span>
+          </a>
+          <a class="workspace-tab" href="#quickPreview">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9654;</span>
+            <span>Preview</span>
+          </a>
+          <a class="workspace-tab" href="#quickTrim">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9986;</span>
+            <span>Trim</span>
+          </a>
+          <a class="workspace-tab" href="#quickQueue">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9776;</span>
+            <span>Queue</span>
+          </a>
+        </nav>
+
+        <section class="panel input-panel" id="capturePanel">
           <label class="field-label" for="videoUrl">YouTube link</label>
           <div class="url-row">
             <input
@@ -62,7 +122,7 @@
         </section>
 
         <section class="workspace">
-          <article class="panel preview-panel">
+          <article class="panel preview-panel" id="quickPreview">
             <div class="panel-header">
               <span class="section-kicker">Preview</span>
               <div class="meta-strip" id="metaStrip" hidden>
@@ -90,7 +150,7 @@
             </div>
           </article>
 
-          <article class="panel controls-panel">
+          <article class="panel controls-panel" id="quickTrim">
             <div class="panel-header">
               <span class="section-kicker">Trim controls</span>
               <div class="selection-card">
@@ -145,6 +205,7 @@
               <button id="setStartNow" type="button" class="ghost-button">Set start from player</button>
               <button id="setEndNow" type="button" class="ghost-button">Set end from player</button>
               <button id="previewClip" type="button" class="ghost-button accent-button">Preview selection</button>
+              <button id="addMarkerButton" type="button" class="ghost-button">Add marker</button>
             </div>
 
             <div class="download-box">
@@ -182,6 +243,27 @@
               <button id="downloadButton" class="primary-button wide-button" type="button" disabled>
                 Export clip
               </button>
+            </div>
+
+            <div class="queue-box" id="quickQueue">
+              <div class="panel-header queue-header">
+                <span class="section-kicker">Clip queue</span>
+                <span id="markerQueueCount" class="meta-chip">0 markers</span>
+              </div>
+              <p class="helper-text">
+                Save multiple ranges from this video, then export and download them one after another with one click.
+              </p>
+              <div id="markerQueueEmpty" class="library-empty">
+                No markers yet. Add the current trim range to build a clip queue.
+              </div>
+              <div id="markerQueueList" class="marker-list"></div>
+              <div class="queue-actions">
+                <button id="exportMarkerQueue" class="primary-button wide-button" type="button" disabled>
+                  Export all markers
+                </button>
+                <button id="clearMarkerQueue" class="ghost-button" type="button" disabled>Clear markers</button>
+              </div>
+              <p id="markerQueueStatus" class="status-text compact-status" aria-live="polite"></p>
             </div>
 
             <div id="progressBox" class="progress-box" hidden>
@@ -241,6 +323,8 @@
           Download only content you have permission to use.
         </footer>
       </main>
+        </div>
+      </div>
     </div>
   </body>
 </html>

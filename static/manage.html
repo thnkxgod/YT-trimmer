@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>7R Cutter</title>
+    <link rel="icon" type="image/png" href="/static/assets/Qlogo.png" />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script defer src="/static/shell.js"></script>
+    <script defer src="/static/manage.js"></script>
+  </head>
+  <body>
+    <div class="studio-shell">
+      <aside class="studio-sidebar">
+        <div class="studio-sidebar-brand">
+          <img class="brand-logo" src="/static/assets/Qlogo.png" alt="7R Cutter logo" />
+          <div class="brand-copy">
+            <strong>7R Cutter</strong>
+            <span>Desktop creator studio</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Studio">
+          <a class="sidebar-item sidebar-item-online" href="/download">
+            <span class="sidebar-icon" aria-hidden="true">&#9986;</span>
+            <span>Download video</span>
+          </a>
+          <a class="sidebar-item sidebar-item-offline" href="/library">
+            <span class="sidebar-icon" aria-hidden="true">&#128190;</span>
+            <span>Source library</span>
+          </a>
+          <a class="sidebar-item sidebar-item-editor" href="/editor">
+            <span class="sidebar-icon" aria-hidden="true">&#9998;</span>
+            <span>Video editor</span>
+          </a>
+          <a class="sidebar-item sidebar-item-upload active" href="/upload">
+            <span class="sidebar-icon" aria-hidden="true">&#11014;</span>
+            <span>Upload to YouTube</span>
+          </a>
+          <a class="sidebar-item sidebar-item-credentials" href="/credentials">
+            <span class="sidebar-icon" aria-hidden="true">&#128274;</span>
+            <span>Credentials</span>
+          </a>
+          <a class="sidebar-item sidebar-item-settings" href="/settings">
+            <span class="sidebar-icon" aria-hidden="true">&#9881;</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+      </aside>
+
+      <div class="studio-main">
+        <div class="page-shell">
+      <main class="app">
+        <header class="brand-bar">
+          <div class="brand-cluster">
+            <img class="brand-logo" src="/static/assets/Qlogo.png" alt="7R Cutter logo" />
+            <div class="brand-copy">
+              <strong>7R Cutter</strong>
+              <span>YouTube management studio</span>
+            </div>
+          </div>
+          <nav class="nav-pills" aria-label="Primary">
+            <a class="nav-pill" href="/download">Download</a>
+            <a class="nav-pill" href="/editor">Editor</a>
+            <a class="nav-pill active" href="/upload">Upload</a>
+          </nav>
+        </header>
+
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">Management</span>
+            <h1>Manage exported clips, credentials, AI metadata, and YouTube uploads in one place.</h1>
+            <p>
+              Connect your Google account, generate titles and descriptions with Gemini,
+              queue uploads, and push trimmed clips to YouTube one by one from the local export library.
+            </p>
+          </div>
+          <div class="hero-badge">
+            <span>Mode</span>
+            <strong>Management</strong>
+            <small>Credentials, export inventory, Gemini metadata, and YouTube upload queue</small>
+          </div>
+        </section>
+
+        <nav class="workspace-tabs" aria-label="Management sections">
+          <a class="workspace-tab" href="/credentials">
+            <span class="workspace-tab-icon" aria-hidden="true">&#128274;</span>
+            <span>Credentials</span>
+          </a>
+          <a class="workspace-tab" href="/upload#exportLibrary">
+            <span class="workspace-tab-icon" aria-hidden="true">&#128193;</span>
+            <span>Exports</span>
+          </a>
+          <a class="workspace-tab" href="/upload">
+            <span class="workspace-tab-icon" aria-hidden="true">&#11014;</span>
+            <span>Upload builder</span>
+          </a>
+          <a class="workspace-tab" href="/upload#uploadQueuePanel">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9776;</span>
+            <span>Upload queue</span>
+          </a>
+          <a class="workspace-tab" href="/settings">
+            <span class="workspace-tab-icon" aria-hidden="true">&#9881;</span>
+            <span>Settings</span>
+          </a>
+        </nav>
+
+        <section class="workspace management-shell" id="credentialsPanel">
+          <article class="panel source-panel">
+            <div class="panel-header">
+              <span class="section-kicker">Credentials</span>
+              <span id="connectionBadge" class="meta-chip">YouTube not connected</span>
+            </div>
+
+            <div class="management-grid">
+              <label class="quality-group">
+                <span>Gemini API key</span>
+                <input id="geminiApiKey" type="password" placeholder="AIza..." autocomplete="off" />
+                <small>Used for title and description generation.</small>
+              </label>
+
+              <label class="quality-group">
+                <span>Gemini model</span>
+                <input id="geminiModel" type="text" placeholder="gemini-2.5-flash" autocomplete="off" />
+                <small>Defaults to a fast Gemini model suitable for metadata drafting.</small>
+              </label>
+
+              <label class="quality-group">
+                <span>YouTube Data API key</span>
+                <input id="youtubeApiKey" type="password" placeholder="Optional" autocomplete="off" />
+                <small>Stored here for future YouTube API use inside the app.</small>
+              </label>
+
+              <label class="quality-group">
+                <span>Google OAuth client ID</span>
+                <input id="googleClientId" type="text" placeholder="Desktop app client ID" autocomplete="off" />
+                <small>Use a Google OAuth desktop application client.</small>
+              </label>
+
+              <label class="quality-group management-span-2">
+                <span>Google OAuth client secret</span>
+                <input id="googleClientSecret" type="password" placeholder="Client secret" autocomplete="off" />
+                <small>Used to complete the local desktop sign-in flow.</small>
+              </label>
+            </div>
+
+            <div class="queue-actions">
+              <button id="saveCredentials" class="primary-button" type="button">Save credentials</button>
+              <button id="connectGoogle" class="ghost-button" type="button">Connect YouTube</button>
+              <button id="disconnectGoogle" class="ghost-button danger-button" type="button">Disconnect</button>
+              <button id="refreshPlaylists" class="ghost-button" type="button">Refresh playlists</button>
+            </div>
+
+            <div id="channelCard" class="credential-card">
+              <strong id="channelTitle">No YouTube account connected</strong>
+              <small id="channelMeta">Save your OAuth credentials, then connect the app to your channel.</small>
+            </div>
+
+            <p class="helper-text">
+              Note: newer unverified Google API projects may upload videos as private until the project passes verification.
+            </p>
+          </article>
+
+          <article class="panel library-panel" id="exportLibrary">
+            <div class="panel-header">
+              <span class="section-kicker">Exported clips</span>
+              <button id="refreshExports" class="ghost-button icon-control" type="button">
+                <span class="button-icon" aria-hidden="true">&#8635;</span>
+                <span>Refresh exports</span>
+              </button>
+            </div>
+            <div id="exportsEmpty" class="library-empty">
+              No exported clips found yet. Create clips in Quick cut or Offline studio first.
+            </div>
+            <div id="exportsList" class="library-list"></div>
+          </article>
+        </section>
+
+        <section class="workspace management-upload-shell" id="uploadManager">
+          <article class="panel controls-panel">
+            <div class="panel-header">
+              <span class="section-kicker">Upload builder</span>
+              <span id="selectedExportChip" class="meta-chip">No clip selected</span>
+            </div>
+
+            <div class="selection-card">
+              <div>
+                <small>Clip</small>
+                <strong id="selectedExportTitle">Select an exported clip</strong>
+              </div>
+              <div>
+                <small>Range</small>
+                <strong id="selectedExportRange">00:00 to 00:00</strong>
+              </div>
+              <div>
+                <small>Format</small>
+                <strong id="selectedExportFormat">-</strong>
+              </div>
+            </div>
+            <p id="selectedExportOrientation" class="helper-text compact-status">
+              Upload type depends on the final rendered aspect ratio and duration.
+            </p>
+
+            <label class="quality-group top-gap">
+              <span>Tell Gemini about this video</span>
+              <textarea
+                id="geminiBrief"
+                rows="5"
+                placeholder="What happens in this clip? Who is it for? What angle or tone should the title and description use?"
+              ></textarea>
+              <small>Use this to generate a first draft for the title, description, and tags.</small>
+            </label>
+
+            <div class="queue-actions">
+              <button id="generateMetadata" class="ghost-button accent-button" type="button">Generate title + description</button>
+            </div>
+
+            <div class="management-grid">
+              <label class="quality-group management-span-2">
+                <span>Title</span>
+                <input id="uploadTitle" type="text" maxlength="100" placeholder="YouTube title" />
+                <small>Keep it under 100 characters.</small>
+              </label>
+
+              <label class="quality-group management-span-2">
+                <span>Description</span>
+                <textarea id="uploadDescription" rows="8" placeholder="YouTube description"></textarea>
+                <small>You can edit Gemini output before adding it to the queue.</small>
+              </label>
+
+              <label class="quality-group management-span-2">
+                <span>Tags</span>
+                <input id="uploadTags" type="text" placeholder="tag one, tag two, tag three" />
+                <small>Comma-separated tags.</small>
+              </label>
+
+              <label class="quality-group">
+                <span>Privacy</span>
+                <select id="privacyStatus">
+                  <option value="private" selected>Private</option>
+                  <option value="unlisted">Unlisted</option>
+                  <option value="public">Public</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Category</span>
+                <select id="categoryId">
+                  <option value="22" selected>People & Blogs</option>
+                  <option value="24">Entertainment</option>
+                  <option value="27">Education</option>
+                  <option value="28">Science & Technology</option>
+                  <option value="20">Gaming</option>
+                  <option value="10">Music</option>
+                  <option value="23">Comedy</option>
+                  <option value="17">Sports</option>
+                  <option value="25">News & Politics</option>
+                  <option value="26">Howto & Style</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Playlist</span>
+                <select id="playlistId">
+                  <option value="">Do not add to playlist</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Default language</span>
+                <input id="defaultLanguage" type="text" placeholder="en" />
+                <small>ISO language code.</small>
+              </label>
+
+              <label class="quality-group">
+                <span>Publish at</span>
+                <input id="publishAt" type="datetime-local" />
+                <small>Scheduling works with private uploads.</small>
+              </label>
+
+              <label class="quality-group">
+                <span>Recording date</span>
+                <input id="recordingDate" type="date" />
+              </label>
+
+              <label class="quality-group">
+                <span>License</span>
+                <select id="licenseValue">
+                  <option value="youtube" selected>Standard YouTube License</option>
+                  <option value="creativeCommon">Creative Commons</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="toggle-grid">
+              <label><input id="notifySubscribers" type="checkbox" checked /> Notify subscribers</label>
+              <label><input id="embeddable" type="checkbox" checked /> Allow embedding</label>
+              <label><input id="publicStatsViewable" type="checkbox" checked /> Show public stats</label>
+              <label><input id="madeForKids" type="checkbox" /> Made for kids</label>
+              <label><input id="containsSyntheticMedia" type="checkbox" /> Contains synthetic media</label>
+            </div>
+
+            <div class="queue-actions">
+              <button id="addUploadQueue" class="primary-button wide-button" type="button">Add to upload queue</button>
+            </div>
+          </article>
+
+          <article class="panel library-panel" id="uploadQueuePanel">
+            <div class="panel-header">
+              <span class="section-kicker">Upload queue</span>
+              <span id="uploadQueueCount" class="meta-chip">0 queued</span>
+            </div>
+
+            <div id="uploadQueueEmpty" class="library-empty">
+              No uploads queued yet. Select an export, fill the upload form, and add it here.
+            </div>
+            <div id="uploadQueueList" class="marker-list"></div>
+
+            <div class="queue-actions">
+              <button id="startUploadQueue" class="primary-button wide-button" type="button" disabled>
+                Start upload queue
+              </button>
+              <button id="clearUploadQueue" class="ghost-button" type="button" disabled>Clear queue</button>
+            </div>
+
+            <p id="uploadQueueStatus" class="status-text compact-status" aria-live="polite"></p>
+
+            <div id="uploadProgressBox" class="progress-box" hidden>
+              <div class="progress-header">
+                <div>
+                  <small>Upload status</small>
+                  <strong id="uploadProgressStage">Idle</strong>
+                </div>
+                <span id="uploadProgressPercent">0%</span>
+              </div>
+              <div class="progress-rail">
+                <div id="uploadProgressFill" class="progress-fill"></div>
+              </div>
+              <p id="uploadProgressDetail" class="progress-detail">Progress appears here while the YouTube upload runs.</p>
+              <div class="progress-steps" id="uploadProgressSteps">
+                <div class="progress-step" data-step="prepare">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Prepare</strong>
+                    <small>Validate credentials and clip file</small>
+                  </div>
+                </div>
+                <div class="progress-step" data-step="upload">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Upload</strong>
+                    <small>Transfer the clip to YouTube</small>
+                  </div>
+                </div>
+                <div class="progress-step" data-step="finalize">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Finalize</strong>
+                    <small>Add playlist and finalize metadata</small>
+                  </div>
+                </div>
+                <div class="progress-step" data-step="ready">
+                  <span class="progress-dot"></span>
+                  <div>
+                    <strong>Ready</strong>
+                    <small>The clip is live or scheduled on YouTube</small>
+                  </div>
+                </div>
+              </div>
+              <a id="uploadedVideoLink" class="ghost-button progress-link" href="#" target="_blank" rel="noreferrer" hidden>
+                Open uploaded video
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <section class="workspace management-upload-shell" id="studioSettings">
+          <article class="panel controls-panel">
+            <div class="panel-header">
+              <span class="section-kicker">Studio settings</span>
+              <span class="meta-chip">Persistent defaults</span>
+            </div>
+
+            <div class="management-grid">
+              <label class="quality-group">
+                <span>Default library quality</span>
+                <select id="defaultLibraryQuality">
+                  <option value="high">1080p High</option>
+                  <option value="balanced" selected>720p Balanced</option>
+                  <option value="compact">480p Compact</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Default MP4 quality</span>
+                <select id="defaultMp4Quality">
+                  <option value="high">1080p High</option>
+                  <option value="balanced" selected>720p Balanced</option>
+                  <option value="compact">480p Compact</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Default MP3 quality</span>
+                <select id="defaultMp3Quality">
+                  <option value="high">320 kbps</option>
+                  <option value="balanced" selected>192 kbps</option>
+                  <option value="compact">128 kbps</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Default editor canvas</span>
+                <select id="defaultCanvasPreset">
+                  <option value="source" selected>Original aspect</option>
+                  <option value="landscape">Landscape 16:9</option>
+                  <option value="shorts">Portrait 9:16</option>
+                  <option value="square">Square 1:1</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Default upload privacy</span>
+                <select id="defaultUploadPrivacy">
+                  <option value="private" selected>Private</option>
+                  <option value="unlisted">Unlisted</option>
+                  <option value="public">Public</option>
+                </select>
+              </label>
+
+              <label class="quality-group">
+                <span>Default upload language</span>
+                <input id="defaultUploadLanguage" type="text" placeholder="en" />
+                <small>Optional ISO language code for new uploads.</small>
+              </label>
+            </div>
+
+            <div class="toggle-grid">
+              <label><input id="autoOpenDownloads" type="checkbox" checked /> Auto-open desktop save dialogs after exports</label>
+              <label><input id="continueQueueOnError" type="checkbox" checked /> Continue queues when one item fails</label>
+            </div>
+
+            <div class="queue-actions">
+              <button id="saveStudioDefaults" class="primary-button" type="button">Save studio defaults</button>
+            </div>
+          </article>
+
+          <article class="panel library-panel">
+            <div class="panel-header">
+              <span class="section-kicker">Publishing guide</span>
+              <span class="meta-chip">Workflow</span>
+            </div>
+
+            <div class="credential-card">
+              <strong>Shorts vs standard uploads</strong>
+              <small>
+                This app does not set a separate YouTube API switch for Shorts.
+                YouTube classifies the finished file from its final aspect ratio and duration after upload.
+              </small>
+            </div>
+
+            <div class="credential-card">
+              <strong>Recommended workflow</strong>
+              <small>
+                Use Offline studio for multi-marker trims and editor presets, then move to Upload manager for Gemini metadata and queued publishing.
+              </small>
+            </div>
+
+            <div class="credential-card">
+              <strong>Queue handling</strong>
+              <small>
+                Exports and uploads now poll serially instead of overlapping async intervals, which reduces skipped items and duplicate completions when the app or network responds slowly.
+              </small>
+            </div>
+          </article>
+        </section>
+
+        <p id="manageStatus" class="status-text" aria-live="polite"></p>
+
+        <footer class="footer-note">
+          Use only channels and content you have permission to manage.
+        </footer>
+      </main>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
